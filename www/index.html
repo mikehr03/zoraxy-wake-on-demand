@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="zoraxy.csrf.Token" content="{{.csrfToken}}">
+    <link rel="stylesheet" href="/script/semantic/semantic.min.css">
+    <script src="/script/jquery-3.6.0.min.js"></script>
+    <script src="/script/semantic/semantic.min.js"></script>
+    <script src="/script/utils.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/main.css">
+    <title>wake-on-demand</title>
+    <style>
+        body { background-color: var(--theme_bg_primary); }
+        #configEditor { font-family: monospace; font-size: 13px; min-height: 420px; }
+    </style>
+</head>
+<body>
+    <link rel="stylesheet" href="/darktheme.css">
+    <script src="/script/darktheme.js"></script>
+    <br>
+    <div class="standardContainer">
+        <div class="ui container">
+            <h2 class="ui header">wake-on-demand
+                <div class="sub header">Wakes a sleeping server via Wake-on-LAN when one of its services is requested.
+                    Version <span id="version">-</span></div>
+            </h2>
+
+            <div class="ui warning message" id="configMsg" style="display:none;"></div>
+
+            <h3>Status <span id="serverName"></span></h3>
+            <table class="ui celled table">
+                <thead><tr><th>Service</th><th>Port</th><th>Hostnames</th><th>State</th><th></th></tr></thead>
+                <tbody id="serviceRows"><tr><td colspan="5">Loading…</td></tr></tbody>
+            </table>
+            <button class="ui basic button" onclick="loadStatus()"><i class="refresh icon"></i>Refresh</button>
+
+            <div class="ui info message">
+                <div class="header">How to use</div>
+                <ol class="list">
+                    <li>Edit the configuration below (MAC, IP, services, hostnames) and save.</li>
+                    <li>In Zoraxy, add this plugin to a <b>tag</b> and attach that tag to the HTTP proxy rules of the sleeping server.</li>
+                    <li><b>Zoraxy must be in the same network/VLAN</b> as the sleeping server, or the Wake-on-LAN broadcast won't reach it.
+                        Otherwise use the <a href="https://github.com/mikehr03/wake-on-demand" target="_blank">standalone service</a>.</li>
+                </ol>
+            </div>
+
+            <h3>Configuration <small>(config.json)</small></h3>
+            <div class="ui form">
+                <div class="field">
+                    <textarea id="configEditor" spellcheck="false"></textarea>
+                </div>
+                <button class="ui primary button" onclick="saveConfig()"><i class="save icon"></i>Save &amp; reload</button>
+            </div>
+            <div class="ui message" id="saveMsg" style="display:none;"></div>
+            <br><br>
+        </div>
+    </div>
+
+<script>
+function esc(s) { return $('<div>').text(String(s)).html(); }
+
+function loadStatus() {
+    $.get('./api/status', function (d) {
+        $('#version').text(d.version);
+        if (!d.configured) {
+            $('#configMsg').text(d.error || 'Not configured').show();
+            $('#serviceRows').html('<tr><td colspan="5">Not configured yet.</td></tr>');
+            return;
+        }
+        $('#configMsg').hide();
+        $('#serverName').text('– ' + d.server);
+        const hostsFor = k => Object.keys(d.hosts || {}).filter(h => d.hosts[h] === k);
+        const rows = (d.services || []).sort((a, b) => a.key.localeCompare(b.key)).map(s =>
+            `<tr><td>${esc(s.name)}</td><td>${s.port}</td><td>${hostsFor(s.key).map(esc).join('<br>')}</td>
+             <td>${s.reachable ? '<span class="ui green label">up</span>' : '<span class="ui grey label">asleep / down</span>'}</td>
+             <td><button class="ui mini basic button" onclick="wake('${esc(s.key)}', this)">Wake now</button></td></tr>`);
+        $('#serviceRows').html(rows.join(''));
+    });
+}
+
+function loadConfig() {
+    $.get('./api/config', function (d) {
+        $('#configEditor').val(typeof d === 'string' ? d : JSON.stringify(d, null, 2));
+    }, 'text');
+}
+
+function saveConfig() {
+    const raw = $('#configEditor').val();
+    try { JSON.parse(raw); } catch (e) { showSave(false, 'Invalid JSON: ' + e.message); return; }
+    $.cjax({
+        url: './api/config', type: 'POST', data: { config: raw },
+        success: d => { showSave(d.ok, d.ok ? 'Saved and reloaded.' : d.error); loadStatus(); },
+        error: () => showSave(false, 'Request failed.')
+    });
+}
+
+function wake(key, btn) {
+    $(btn).addClass('loading');
+    $.cjax({
+        url: './api/wake', type: 'POST', data: { service: key },
+        success: d => { $(btn).removeClass('loading'); showSave(d.ok, d.ok ? `Up (wake sent: ${d.wake_sent}, waited ${d.wait_seconds.toFixed(1)} s)` : (d.error || 'Did not come up in time.')); loadStatus(); },
+        error: () => { $(btn).removeClass('loading'); showSave(false, 'Request failed.'); }
+    });
+}
+
+function showSave(ok, text) {
+    $('#saveMsg').removeClass('positive negative').addClass(ok ? 'positive' : 'negative').text(text).show();
+}
+
+loadStatus();
+loadConfig();
+</script>
+</body>
+</html>
