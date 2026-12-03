@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - run: go vet ./... && go test -race ./...
+
+      - name: Build binaries
+        run: |
+          mkdir -p dist
+          VERSION="${TAG#v}"
+          for target in linux/amd64 linux/arm64 linux/arm windows/amd64; do
+            os="${target%/*}"; arch="${target#*/}"
+            ext=""; [ "$os" = "windows" ] && ext=".exe"
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
+              -ldflags "-s -w -X main.Version=${VERSION}" \
+              -o "dist/wake-on-demand_${os}_${arch}${ext}" .
+          done
+          (cd dist && sha256sum wake-on-demand_* > SHA256SUMS)
+
+      - name: Generate plugin store index
+        run: |
+          base="https://github.com/${REPO}/releases/download/${TAG}"
+          ./dist/wake-on-demand_linux_amd64 -introspect > dist/introspect.json
+          python3 - "$base" <<'PY'
+          import json, sys
+          base = sys.argv[1]
+          spec = json.load(open("dist/introspect.json"))
+          targets = ["linux_amd64", "linux_arm64", "linux_arm", "windows_amd64"]
+          urls = {t: f"{base}/wake-on-demand_{t}" + (".exe" if t.startswith("windows") else "") for t in targets}
+          index = [{
+              "IconPath": "https://raw.githubusercontent.com/mikehr03/zoraxy-wake-on-demand/main/icon.png",
+              "PluginIntroSpect": spec,
+              "DownloadURLs": urls,
+          }]
+          json.dump(index, open("dist/index.json", "w"), indent=2)
+          PY
+          rm dist/introspect.json
+          cat dist/index.json
+
+      - name: Upload release assets
+        run: gh release upload "$TAG" dist/* --clobber --repo "$REPO"
