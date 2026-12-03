@@ -1,0 +1,4 @@
+config.json
+/dist/
+/wake-on-demand
+*.exe
