@@ -21,7 +21,7 @@ server are in the **same layer-2 network**.
 | Setup | Use |
 |---|---|
 | Zoraxy and server in the same network/VLAN | ✅ this plugin |
-| Zoraxy in a DMZ / other VLAN than the server | ➡️ [standalone wake-on-demand](https://github.com/mikehr03/wake-on-demand), running in the server's network |
+| Zoraxy in a DMZ / other VLAN than the server | ✅ this plugin with `wake_on_demand` (below) + the [wake-on-demand container](https://github.com/mikehr03/wake-on-demand) in the server's network |
 
 (Routing directed broadcasts across VLANs is possible on some routers, but it widens what
 other networks can trigger – the standalone service is the cleaner solution.)
@@ -107,6 +107,34 @@ Available: `linux_amd64`, `linux_arm64`, `linux_arm` (Raspberry Pi 32-bit), `win
 3. **Test** – put the server to sleep and open the site. The plugin log in Zoraxy shows
    `starting wake` → `reachable after …s`.
 
+## Waking through the wake-on-demand container (optional)
+
+If you also run the [wake-on-demand container](https://github.com/mikehr03/wake-on-demand)
+(1.5 or newer), the plugin can leave the decision and the waking to it. Then there is one
+logic for both ways in: quiet hours, quarantine for false wakes, the wake limit, UPS, the
+history and the cost ledger all live in the container. The plugin only holds the request and
+watches the port. Zoraxy no longer has to be in the server's VLAN, it only has to reach the
+container's API port and the service port.
+
+```json
+"wake_on_demand": {
+  "url": "http://192.168.7.5:8080",
+  "token": "token with the permission peer",
+  "server": "big",
+  "instance": "zoraxy-dmz"
+}
+```
+
+- `server` is the server key in the container's config. Service keys should match the
+  container's (otherwise its first service of that server is used).
+- Create the token in the container under Settings → API tokens with the permission `peer`.
+- While the service is up, the plugin reports activity at most once a minute, so the
+  container's auto-sleep sees that the server is in use.
+- If the container is unreachable and `server.mac` is set, the plugin sends the magic packet
+  itself (`"fallback": false` turns that off). `server.mac` is optional in this mode.
+- When the container refuses (e.g. quiet hours), Zoraxy answers `503` right away
+  (`plugin-deny:wake-on-demand-blocked`).
+
 ## Behaviour
 
 | Situation | Result |
@@ -116,6 +144,7 @@ Available: `linux_amd64`, `linux_arm64`, `linux_arm` (Raspberry Pi 32-bit), `win
 | Service down, request matches an ignore rule | `503`, **no** wake |
 | Service down | wake, request held until up → passes |
 | Server not up within `timeout` | `503` |
+| With `wake_on_demand`: the container refuses (quiet hours, quarantine, UPS …) | `503`, no wait |
 
 Requests denied by the plugin show up in Zoraxy's log as `plugin-deny:wake-on-demand-…`.
 

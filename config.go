@@ -16,6 +16,8 @@ type Config struct {
 	ForwardAuth    ForwardAuthConfig  `json:"forward_auth"`
 	Services       map[string]Service `json:"services"`
 	HostServiceMap map[string]string  `json:"host_service_map"`
+	// Optional: let a wake-on-demand container decide and wake (see remote.go).
+	WakeOnDemand *RemoteConfig `json:"wake_on_demand,omitempty"`
 }
 
 type ServerConfig struct {
@@ -124,6 +126,25 @@ func (c *Config) normalize() {
 	}
 	c.ForwardAuth.IgnoreWakePaths = lower(c.ForwardAuth.IgnoreWakePaths)
 	c.ForwardAuth.IgnoreWakeUserAgents = lower(c.ForwardAuth.IgnoreWakeUserAgents)
+	if c.WakeOnDemand != nil {
+		c.WakeOnDemand.normalize()
+	}
+}
+
+// Remote reports whether the container decides about wakes.
+func (c *Config) Remote() bool { return c.WakeOnDemand.enabled() }
+
+// LocalFallback reports whether the plugin sends the magic packet itself when the
+// container is unreachable (or always, without a container).
+func (c *Config) LocalFallback() bool {
+	if !c.Remote() {
+		return true
+	}
+	if c.WakeOnDemand.Fallback != nil && !*c.WakeOnDemand.Fallback {
+		return false
+	}
+	_, err := normalizeMAC(c.Server.MAC)
+	return err == nil
 }
 
 // Validate checks the config and returns a readable error.
@@ -131,7 +152,16 @@ func (c *Config) Validate() error {
 	if c.Server.IP == "" {
 		return errors.New("server.ip is required")
 	}
-	if _, err := normalizeMAC(c.Server.MAC); err != nil {
+	if c.Remote() {
+		if err := c.WakeOnDemand.validate(); err != nil {
+			return err
+		}
+		if c.Server.MAC != "" {
+			if _, err := normalizeMAC(c.Server.MAC); err != nil {
+				return err
+			}
+		}
+	} else if _, err := normalizeMAC(c.Server.MAC); err != nil {
 		return err
 	}
 	if len(c.Services) == 0 {

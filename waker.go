@@ -32,6 +32,11 @@ type Waker struct {
 	lastWake       time.Time
 	reachableUntil map[int]time.Time
 
+	remote     *Remote // nil: wake locally
+	lastAsk    time.Time
+	lastAnswer RemoteResult
+	lastErr    error
+
 	// overridable for tests
 	sendPackets func() error
 	dial        func(port int, timeout time.Duration) bool
@@ -41,7 +46,62 @@ func NewWaker(cfg *Config) *Waker {
 	w := &Waker{cfg: cfg, reachableUntil: map[int]time.Time{}}
 	w.sendPackets = w.sendMagicPackets
 	w.dial = w.portOpen
+	if cfg.Remote() {
+		w.remote = NewRemote(cfg.WakeOnDemand)
+	}
 	return w
+}
+
+// Trigger describes the request that wants the server.
+type Trigger struct {
+	Host, Path, UserAgent, Client string
+	Source                        string // request (default) or dashboard
+}
+
+// askRemote asks the container, sharing one answer between requests for a few seconds.
+func (w *Waker) askRemote(key string, t Trigger) (RemoteResult, error) {
+	w.mu.Lock()
+	if !w.lastAsk.IsZero() && time.Since(w.lastAsk) < 5*time.Second {
+		res, err := w.lastAnswer, w.lastErr
+		w.mu.Unlock()
+		return res, err
+	}
+	w.lastAsk = time.Now()
+	w.mu.Unlock()
+	res, err := w.remote.Wake(key, t.Host, t.Path, t.UserAgent, t.Client, t.Source)
+	w.mu.Lock()
+	w.lastAnswer, w.lastErr = res, err
+	w.mu.Unlock()
+	return res, err
+}
+
+// Wake wakes the server for a request and waits. With a container it asks the container
+// first: blocked is its reason when it refuses (quiet hours, quarantine, UPS …).
+func (w *Waker) Wake(key string, svc Service, t Trigger) (ok bool, waited time.Duration, sent bool, blocked string) {
+	if w.IsReachable(svc.Port, true) {
+		return true, 0, false, ""
+	}
+	if w.remote == nil {
+		ok, waited, sent = w.WakeAndWait(svc)
+		return ok, waited, sent, ""
+	}
+	log.Printf("%s is down - asking wake-on-demand", svc.Name)
+	res, err := w.askRemote(key, t)
+	switch {
+	case err != nil && w.cfg.LocalFallback():
+		log.Printf("%v - sending the magic packet myself", err)
+		sent = w.maybeWake()
+	case err != nil:
+		log.Printf("%v", err)
+		return false, 0, false, ""
+	case res.Status == "blocked":
+		log.Printf("wake-on-demand does not wake %s: %s", svc.Name, res.Reason)
+		return false, 0, false, res.Reason
+	default:
+		sent = res.Status == "waking"
+	}
+	ok, waited = w.waitFor(svc)
+	return ok, waited, sent, ""
 }
 
 func (w *Waker) portOpen(port int, timeout time.Duration) bool {
