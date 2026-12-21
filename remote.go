@@ -80,6 +80,7 @@ func (r *Remote) post(path string, body any) ([]byte, int, error) {
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Wake-Token", r.cfg.Token)
 	req.Header.Set("X-Wake-Instance", r.cfg.Instance)
+	req.Header.Set("User-Agent", "zoraxy-wake-on-demand/"+Version)
 	resp, err := r.client.Do(req)
 	if err != nil {
 		return nil, 0, err
