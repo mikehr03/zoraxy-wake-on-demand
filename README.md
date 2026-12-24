@@ -1,4 +1,6 @@
-# zoraxy-wake-on-demand
+<p align="center">
+  <img src="docs/brand/banner.png" alt="zoraxy-wake-on-demand by Mike Ehrenberg: Wake-on-LAN plugin for Zoraxy" width="100%">
+</p>
 
 [![CI](https://github.com/mikehr03/zoraxy-wake-on-demand/actions/workflows/ci.yml/badge.svg)](https://github.com/mikehr03/zoraxy-wake-on-demand/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/mikehr03/zoraxy-wake-on-demand)](https://github.com/mikehr03/zoraxy-wake-on-demand/releases)
@@ -166,3 +168,12 @@ included unmodified.
 part of Zoraxy (AGPL-3.0).
 The [standalone wake-on-demand service](https://github.com/mikehr03/wake-on-demand) is a
 separate project under the MIT license.
+
+---
+
+<div align="center">
+
+<img src="docs/brand/me-logo.png" width="40" alt="ME"><br>
+<sub>Made by <b>Mike Ehrenberg</b> · <a href="https://github.com/mikehr03">github.com/mikehr03</a> · <a href="LICENSE">AGPL-3.0 License</a></sub>
+
+</div>
