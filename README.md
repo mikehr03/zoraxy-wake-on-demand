@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/mikehr03/zoraxy-wake-on-demand)](https://github.com/mikehr03/zoraxy-wake-on-demand/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-[Install](#-install) · [Configuration](docs/configuration.md) · [With the container](docs/container.md) · [Deutsch ↓](#-deutsch)
+[Install](#-install) · [Configuration](docs/configuration.md) · [With the container](docs/container.md) · [Changelog](CHANGELOG.md) · [Deutsch ↓](#-deutsch)
 
 </div>
 
@@ -77,6 +77,16 @@ Download the binary for your platform (`linux_amd64`, `linux_arm64`, `linux_arm`
 Make it executable (`chmod +x`) and restart Zoraxy.
 
 </details>
+
+### Updating
+
+- **Zoraxy 3.3.4 or newer:** the App Store shows the new version and updates the plugin in place. Your
+  configuration stays.
+- **Older Zoraxy:** stop the plugin, replace the binary as in "Install manually" and restart Zoraxy.
+  Uninstalling in Zoraxy deletes the plugin folder with your `config.json`, so copy the configuration
+  first if you go that way.
+
+What changed: [Changelog](CHANGELOG.md).
 
 ## 📚 More
 

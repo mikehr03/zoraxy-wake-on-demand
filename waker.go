@@ -76,7 +76,7 @@ func (w *Waker) askRemote(key string, t Trigger) (RemoteResult, error) {
 }
 
 // Wake wakes the server for a request and waits. With a container it asks the container
-// first: blocked is its reason when it refuses (quiet hours, quarantine, UPS …).
+// first: blocked is its reason when it refuses (quarantine, UPS on battery).
 func (w *Waker) Wake(key string, svc Service, t Trigger) (ok bool, waited time.Duration, sent bool, blocked string) {
 	if w.IsReachable(svc.Port, true) {
 		return true, 0, false, ""

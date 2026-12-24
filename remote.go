@@ -14,9 +14,9 @@ import (
 )
 
 // RemoteConfig lets the plugin leave the waking to a wake-on-demand container: the plugin
-// asks it over its API (the same one a second instance uses), so quiet hours, quarantine,
-// wake limits, the history and the cost ledger all stay in one place. The plugin only holds
-// the request and watches the port.
+// asks it over its API (the same one a second instance uses), so the cooldown, quarantine, UPS
+// protection, the history and the cost ledger all stay in one place. The plugin only holds the
+// request and watches the port.
 type RemoteConfig struct {
 	URL      string `json:"url"`      // e.g. http://192.168.7.5:8080 (the API port)
 	Token    string `json:"token"`    // API token with the permission "peer"
