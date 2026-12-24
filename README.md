@@ -1,4 +1,6 @@
-# zoraxy-wake-on-demand
+<p align="center">
+  <img src="docs/brand/banner.png" alt="zoraxy-wake-on-demand by Mike Ehrenberg: Wake-on-LAN plugin for Zoraxy" width="100%">
+</p>
 
 [![CI](https://github.com/mikehr03/zoraxy-wake-on-demand/actions/workflows/ci.yml/badge.svg)](https://github.com/mikehr03/zoraxy-wake-on-demand/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/mikehr03/zoraxy-wake-on-demand)](https://github.com/mikehr03/zoraxy-wake-on-demand/releases)
