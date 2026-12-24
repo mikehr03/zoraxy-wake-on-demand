@@ -139,3 +139,12 @@ included unmodified.
 part of Zoraxy (AGPL-3.0).
 The [standalone wake-on-demand service](https://github.com/mikehr03/wake-on-demand) is a
 separate project under the MIT license.
+
+---
+
+<div align="center">
+
+<img src="docs/brand/me-logo.png" width="40" alt="ME"><br>
+<sub>Made by <b>Mike Ehrenberg</b> · <a href="https://github.com/mikehr03">github.com/mikehr03</a> · <a href="LICENSE">AGPL-3.0 License</a></sub>
+
+</div>
