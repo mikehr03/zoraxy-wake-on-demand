@@ -73,7 +73,7 @@ function loadStatus() {
         $('#configMsg').hide();
         $('#serverName').text('– ' + d.server);
         $('#modeLine').html(d.mode === 'container'
-            ? `Waking through wake-on-demand at <code>${esc(d.container)}</code> (quiet hours, quarantine and history apply there)` +
+            ? `Waking through wake-on-demand at <code>${esc(d.container)}</code> (history, quarantine and UPS protection apply there)` +
               (d.fallback ? ' – sends the magic packet itself if it is unreachable.' : '.')
             : 'Waking with its own Wake-on-LAN packet.');
         const hostsFor = k => Object.keys(d.hosts || {}).filter(h => d.hosts[h] === k);

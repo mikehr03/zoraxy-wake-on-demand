@@ -4,7 +4,7 @@
 
 ```bash
 go test -race ./...
-go build -ldflags "-X main.Version=1.0.0" -o wake-on-demand .
+go build -ldflags "-X main.Version=1.1.0" -o wake-on-demand .
 ./wake-on-demand -introspect
 ```
 

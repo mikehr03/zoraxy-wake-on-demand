@@ -59,6 +59,6 @@ The keys are the same as in the single-server layout of the
 | Service down, request matches an ignore rule | `503`, **no** wake |
 | Service down | wake, request held until up, then passes |
 | Server not up within `timeout` | `503` |
-| With `wake_on_demand`: the container refuses (quiet hours, quarantine, UPS …) | `503`, no wait |
+| With `wake_on_demand`: the container refuses (quarantine, UPS on battery) | `503`, no wait |
 
 Requests denied by the plugin show up in Zoraxy's log as `plugin-deny:wake-on-demand-…`.
