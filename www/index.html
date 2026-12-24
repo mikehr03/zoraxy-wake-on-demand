@@ -29,6 +29,7 @@
             <div class="ui warning message" id="configMsg" style="display:none;"></div>
 
             <h3>Status <span id="serverName"></span></h3>
+            <p id="modeLine"></p>
             <table class="ui celled table">
                 <thead><tr><th>Service</th><th>Port</th><th>Hostnames</th><th>State</th><th></th></tr></thead>
                 <tbody id="serviceRows"><tr><td colspan="5">Loading…</td></tr></tbody>
@@ -41,7 +42,8 @@
                     <li>Edit the configuration below (MAC, IP, services, hostnames) and save.</li>
                     <li>In Zoraxy, add this plugin to a <b>tag</b> and attach that tag to the HTTP proxy rules of the sleeping server.</li>
                     <li><b>Zoraxy must be in the same network/VLAN</b> as the sleeping server, or the Wake-on-LAN broadcast won't reach it.
-                        Otherwise use the <a href="https://github.com/mikehr03/wake-on-demand" target="_blank">standalone service</a>.</li>
+                        Otherwise run the <a href="https://github.com/mikehr03/wake-on-demand" target="_blank">wake-on-demand container</a> in the server's network
+                        and add <code>wake_on_demand</code> to this config: the plugin then asks the container to wake.</li>
                 </ol>
             </div>
 
@@ -70,6 +72,10 @@ function loadStatus() {
         }
         $('#configMsg').hide();
         $('#serverName').text('– ' + d.server);
+        $('#modeLine').html(d.mode === 'container'
+            ? `Waking through wake-on-demand at <code>${esc(d.container)}</code> (quiet hours, quarantine and history apply there)` +
+              (d.fallback ? ' – sends the magic packet itself if it is unreachable.' : '.')
+            : 'Waking with its own Wake-on-LAN packet.');
         const hostsFor = k => Object.keys(d.hosts || {}).filter(h => d.hosts[h] === k);
         const rows = (d.services || []).sort((a, b) => a.key.localeCompare(b.key)).map(s =>
             `<tr><td>${esc(s.name)}</td><td>${s.port}</td><td>${hostsFor(s.key).map(esc).join('<br>')}</td>
@@ -99,7 +105,7 @@ function wake(key, btn) {
     $(btn).addClass('loading');
     $.cjax({
         url: './api/wake', type: 'POST', data: { service: key },
-        success: d => { $(btn).removeClass('loading'); showSave(d.ok, d.ok ? `Up (wake sent: ${d.wake_sent}, waited ${d.wait_seconds.toFixed(1)} s)` : (d.error || 'Did not come up in time.')); loadStatus(); },
+        success: d => { $(btn).removeClass('loading'); showSave(d.ok, d.ok ? `Up (wake sent: ${d.wake_sent}, waited ${d.wait_seconds.toFixed(1)} s)` : (d.blocked ? 'wake-on-demand refused: ' + d.blocked : (d.error || 'Did not come up in time.'))); loadStatus(); },
         error: () => { $(btn).removeClass('loading'); showSave(false, 'Request failed.'); }
     });
 }

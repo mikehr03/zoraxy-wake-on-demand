@@ -123,20 +123,30 @@ func (a *App) Sniff(r *plugin.DynamicSniffForwardRequest) plugin.SniffResult {
 	}
 	svc := cfg.Services[key]
 
+	ua := http.Header(r.Header).Get("User-Agent")
+	path := requestPath(r.RequestURI)
 	if w.IsReachable(svc.Port, true) {
+		if w.remote != nil && ignoreReason(cfg, path, ua) == "" {
+			w.remote.Activity() // the container's auto-sleep sees the use
+		}
 		return plugin.SniffResultSkip
 	}
 
-	ua := http.Header(r.Header).Get("User-Agent")
-	path := requestPath(r.RequestURI)
 	if reason := ignoreReason(cfg, path, ua); reason != "" {
 		log.Printf("Wake suppressed for %s (%s, path=%s)", svc.Name, reason, path)
 		return r.Deny(http.StatusServiceUnavailable, "wake-on-demand-asleep")
 	}
 
-	ok, _, _ = w.WakeAndWait(svc)
+	client := r.ClientIP
+	if client == "" {
+		client = hostOnly(r.RemoteAddr)
+	}
+	ok, _, _, blocked := w.Wake(key, svc, Trigger{Host: host, Path: path, UserAgent: ua, Client: client})
 	if ok {
 		return plugin.SniffResultSkip
+	}
+	if blocked != "" {
+		return r.Deny(http.StatusServiceUnavailable, "wake-on-demand-blocked")
 	}
 	return r.Deny(http.StatusServiceUnavailable, "wake-on-demand-timeout")
 }
@@ -161,6 +171,12 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 			list = append(list, serviceStatus{k, s.Name, s.Port, wk.dial(s.Port, 500*time.Millisecond)})
 		}
 		resp["server"] = cfg.Server.Name
+		resp["mode"] = "local"
+		if cfg.Remote() {
+			resp["mode"] = "container"
+			resp["container"] = cfg.WakeOnDemand.URL
+			resp["fallback"] = cfg.LocalFallback()
+		}
 		resp["services"] = list
 		resp["hosts"] = cfg.HostServiceMap
 	}
@@ -209,13 +225,14 @@ func (a *App) apiWake(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = r.ParseForm()
-	svc, ok := cfg.Services[strings.ToLower(r.PostForm.Get("service"))]
+	key := strings.ToLower(r.PostForm.Get("service"))
+	svc, ok := cfg.Services[key]
 	if !ok {
 		writeJSON(w, map[string]any{"ok": false, "error": "unknown service"})
 		return
 	}
-	up, waited, sent := wk.WakeAndWait(svc)
-	writeJSON(w, map[string]any{"ok": up, "wake_sent": sent, "wait_seconds": waited.Seconds()})
+	up, waited, sent, blocked := wk.Wake(key, svc, Trigger{Source: "dashboard"})
+	writeJSON(w, map[string]any{"ok": up, "wake_sent": sent, "wait_seconds": waited.Seconds(), "blocked": blocked})
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
