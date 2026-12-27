@@ -100,6 +100,9 @@ What changed: [Changelog](CHANGELOG.md).
 Zoraxy (AGPL-3.0). The [standalone wake-on-demand service](https://github.com/mikehr03/wake-on-demand)
 is a separate project under the MIT license.
 
+Third-party components, including the Go parts in the finished files: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Releases after 1.1.0 carry the license texts as `licenses.zip`.
+
 ---
 
 ## 🇩🇪 Deutsch

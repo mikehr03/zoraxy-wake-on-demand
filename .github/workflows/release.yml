@@ -54,5 +54,8 @@ jobs:
           rm dist/introspect.json
           cat dist/index.json
 
+      - name: Add license texts
+        run: zip -r dist/licenses.zip LICENSE THIRD-PARTY-NOTICES.md licenses
+
       - name: Upload release assets
         run: gh release upload "$TAG" dist/* --clobber --repo "$REPO"
